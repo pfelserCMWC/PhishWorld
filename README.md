@@ -43,3 +43,14 @@ Useful flags for partial runs:
 - `venues(venue_id, name, city, state, country, latitude, longitude, geocode_status, notes)`
 - `shows(show_id, show_date, show_year, venue_id, tour_name, permalink, notes)`
 - `setlist_entries(id, show_id, set_label, position, song, transition, footnote)`
+- `venue_photos(id, venue_id, title, image_url, thumbnail_url, source, license, attribution, is_phish_specific, fetched_at)`
+
+## GIS export
+
+`gis/build_gdb.py` builds a File Geodatabase (`gis/PhishWorld.gdb`, gitignored) with a `Venues`
+point feature class (WGS84) — one point per geocoded venue, with `ShowCount`, `FirstShowDate`,
+and `LastShowDate` attributes. Requires arcpy, so run it with the ArcGIS Pro Python environment:
+
+```
+"C:\Program Files\ArcGIS\Pro\bin\Python\envs\arcgispro-py3\python.exe" gis\build_gdb.py
+```

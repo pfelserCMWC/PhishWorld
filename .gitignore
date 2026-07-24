@@ -1,5 +1,6 @@
 .env
 *.db
+*.gdb/
 __pycache__/
 *.pyc
 .venv/
