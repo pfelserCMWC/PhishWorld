@@ -44,6 +44,18 @@ Useful flags for partial runs:
 - `shows(show_id, show_date, show_year, venue_id, tour_name, permalink, notes)`
 - `setlist_entries(id, show_id, set_label, position, song, transition, footnote)`
 - `venue_photos(id, venue_id, title, image_url, thumbnail_url, source, license, attribution, is_phish_specific, fetched_at)`
+- `attendance(username, show_id)`
+
+## Track a user's attended shows
+
+```
+python fetch_attendance.py <phish.net username>
+```
+
+Pulls that user's attendance list from Phish.net's public per-username attendance endpoint (no
+login required) and stores it in the `attendance` table. Note this includes any future shows the
+user has marked themselves as attending on phish.net, not just past ones. Re-run anytime to
+refresh; multiple usernames can be tracked side by side.
 
 ## GIS export
 
@@ -58,6 +70,8 @@ Useful flags for partial runs:
   `Position`, `Song`, `Transition`, `Footnote`
 - `Shows_SetlistEntries` — a relationship class (one-to-many on `ShowID`) so selecting a show in
   ArcGIS Pro lets you view its related setlist rows
+- `AttendedShows` — point feature class (WGS84), one point per attended show per username tracked
+  via `fetch_attendance.py` (only built if the `attendance` table has data)
 
 Requires arcpy, so run it with the ArcGIS Pro Python environment (and make sure the GDB isn't
 open in a current ArcGIS Pro map/project, or the rebuild will fail with a schema lock error):

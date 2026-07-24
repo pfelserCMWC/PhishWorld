@@ -47,12 +47,19 @@ CREATE TABLE IF NOT EXISTS venue_photos (
     fetched_at          TEXT
 );
 
+CREATE TABLE IF NOT EXISTS attendance (
+    username    TEXT NOT NULL,
+    show_id     INTEGER NOT NULL REFERENCES shows(show_id),
+    PRIMARY KEY (username, show_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_shows_venue ON shows(venue_id);
 CREATE INDEX IF NOT EXISTS idx_shows_year ON shows(show_year);
 CREATE INDEX IF NOT EXISTS idx_shows_date ON shows(show_date);
 CREATE INDEX IF NOT EXISTS idx_setlist_show ON setlist_entries(show_id);
 CREATE INDEX IF NOT EXISTS idx_venues_geocode_status ON venues(geocode_status);
 CREATE INDEX IF NOT EXISTS idx_venue_photos_venue ON venue_photos(venue_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_username ON attendance(username);
 """
 
 
@@ -163,6 +170,14 @@ def insert_venue_photo(
             1 if is_phish_specific else 0,
             fetched_at,
         ),
+    )
+
+
+def replace_attendance(conn, username, show_ids: list[int]) -> None:
+    conn.execute("DELETE FROM attendance WHERE username = ?", (username,))
+    conn.executemany(
+        "INSERT INTO attendance (username, show_id) VALUES (?, ?)",
+        [(username, show_id) for show_id in show_ids],
     )
 
 

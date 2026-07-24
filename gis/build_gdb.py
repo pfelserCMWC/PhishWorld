@@ -18,6 +18,7 @@ VENUES_FC = "Venues"
 SHOWS_FC = "Shows"
 SETLIST_TABLE = "SetlistEntries"
 RELATIONSHIP_CLASS = "Shows_SetlistEntries"
+ATTENDED_FC = "AttendedShows"
 
 SR = arcpy.SpatialReference(4326)  # WGS84, matches Nominatim lat/long
 
@@ -50,6 +51,23 @@ def fetch_show_rows(conn):
         JOIN venues v ON v.venue_id = s.venue_id
         WHERE v.geocode_status = 'ok'
         ORDER BY s.show_date
+        """
+    ).fetchall()
+
+
+def fetch_attended_show_rows(conn):
+    """Attended shows joined to their venue's coordinates, across all usernames fetched
+    into the attendance table so far (see fetch_attendance.py)."""
+    return conn.execute(
+        """
+        SELECT
+            a.username, s.show_id, s.show_date, s.show_year, s.venue_id, v.name, v.city,
+            v.state, v.country, s.tour_name, s.permalink, s.notes, v.latitude, v.longitude
+        FROM attendance a
+        JOIN shows s ON s.show_id = a.show_id
+        JOIN venues v ON v.venue_id = s.venue_id
+        WHERE v.geocode_status = 'ok'
+        ORDER BY a.username, s.show_date
         """
     ).fetchall()
 
@@ -121,6 +139,35 @@ def build_shows_fc(rows) -> None:
             ))
 
 
+def build_attended_shows_fc(rows) -> None:
+    arcpy.management.CreateFeatureclass(str(GDB_PATH), ATTENDED_FC, "POINT", spatial_reference=SR)
+    fc = str(GDB_PATH / ATTENDED_FC)
+
+    arcpy.management.AddField(fc, "Username", "TEXT", field_length=100)
+    arcpy.management.AddField(fc, "ShowID", "LONG")
+    arcpy.management.AddField(fc, "ShowDate", "TEXT", field_length=10)
+    arcpy.management.AddField(fc, "ShowYear", "LONG")
+    arcpy.management.AddField(fc, "VenueID", "LONG")
+    arcpy.management.AddField(fc, "VenueName", "TEXT", field_length=255)
+    arcpy.management.AddField(fc, "City", "TEXT", field_length=100)
+    arcpy.management.AddField(fc, "State", "TEXT", field_length=50)
+    arcpy.management.AddField(fc, "Country", "TEXT", field_length=100)
+    arcpy.management.AddField(fc, "TourName", "TEXT", field_length=255)
+    arcpy.management.AddField(fc, "Permalink", "TEXT", field_length=255)
+    arcpy.management.AddField(fc, "Notes", "TEXT", field_length=4000)
+
+    fields = [
+        "SHAPE@XY", "Username", "ShowID", "ShowDate", "ShowYear", "VenueID", "VenueName",
+        "City", "State", "Country", "TourName", "Permalink", "Notes",
+    ]
+    with arcpy.da.InsertCursor(fc, fields) as cursor:
+        for username, show_id, show_date, show_year, venue_id, venue_name, city, state, country, tour_name, permalink, notes, lat, lon in rows:
+            cursor.insertRow((
+                (lon, lat), username, show_id, show_date, show_year, venue_id, venue_name,
+                city, state, country, tour_name, permalink, notes,
+            ))
+
+
 def build_setlist_table(rows) -> None:
     arcpy.management.CreateTable(str(GDB_PATH), SETLIST_TABLE)
     table = str(GDB_PATH / SETLIST_TABLE)
@@ -159,6 +206,7 @@ def main() -> None:
     venue_rows = fetch_venue_rows(conn)
     show_rows = fetch_show_rows(conn)
     setlist_rows = fetch_setlist_rows(conn)
+    attended_rows = fetch_attended_show_rows(conn)
     conn.close()
 
     create_gdb()
@@ -171,6 +219,11 @@ def main() -> None:
     print(f"Wrote {len(show_rows)} show points to {SHOWS_FC}")
     print(f"Wrote {len(setlist_rows)} setlist rows to {SETLIST_TABLE}")
     print(f"Created relationship class {RELATIONSHIP_CLASS} (Shows -> SetlistEntries on ShowID)")
+
+    if attended_rows:
+        build_attended_shows_fc(attended_rows)
+        print(f"Wrote {len(attended_rows)} attended-show points to {ATTENDED_FC}")
+
     print(f"GDB: {GDB_PATH}")
 
 
