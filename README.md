@@ -47,9 +47,20 @@ Useful flags for partial runs:
 
 ## GIS export
 
-`gis/build_gdb.py` builds a File Geodatabase (`gis/PhishWorld.gdb`, gitignored) with a `Venues`
-point feature class (WGS84) — one point per geocoded venue, with `ShowCount`, `FirstShowDate`,
-and `LastShowDate` attributes. Requires arcpy, so run it with the ArcGIS Pro Python environment:
+`gis/build_gdb.py` builds a File Geodatabase (`gis/PhishWorld.gdb`, gitignored) with:
+
+- `Venues` — point feature class (WGS84), one point per geocoded venue, with `ShowCount`,
+  `FirstShowDate`, and `LastShowDate`
+- `Shows` — point feature class (WGS84), one point per show at its venue's location, with
+  `ShowDate`, `TourName`, `Permalink`, `Notes`, etc. (shows at the handful of ungeocoded venues
+  are excluded here, but still present in `SetlistEntries`)
+- `SetlistEntries` — non-spatial table, one row per song played, with `ShowID`, `SetLabel`,
+  `Position`, `Song`, `Transition`, `Footnote`
+- `Shows_SetlistEntries` — a relationship class (one-to-many on `ShowID`) so selecting a show in
+  ArcGIS Pro lets you view its related setlist rows
+
+Requires arcpy, so run it with the ArcGIS Pro Python environment (and make sure the GDB isn't
+open in a current ArcGIS Pro map/project, or the rebuild will fail with a schema lock error):
 
 ```
 "C:\Program Files\ArcGIS\Pro\bin\Python\envs\arcgispro-py3\python.exe" gis\build_gdb.py
